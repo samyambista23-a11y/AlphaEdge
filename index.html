@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AlphaEdge — Senior Analyst Stock Research Platform">
+<meta name="robots" content="noindex, nofollow">
+<title>AlphaEdge — Senior Analyst</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><text y=%2226%22 font-size=%2226%22>📈</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<!-- LOADING OVERLAY -->
+<div class="lov" id="lov">
+  <div class="spin"></div>
+  <div style="font-size:.73rem;font-family:'DM Mono',monospace;color:var(--tx2);letter-spacing:1px">ANALYZING...</div>
+  <div id="lsteps" style="display:flex;flex-direction:column;gap:.28rem;max-width:250px;width:100%"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- MODAL -->
+<div class="mbg" id="modal">
+  <div class="modal">
+    <h2>Connect API Keys</h2>
+    <p>Add your free keys to power AlphaEdge.</p>
+    <div class="mhint">🔑 <strong>Groq (required, free):</strong> <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a><br>📈 <strong>Finnhub (optional, free):</strong> <a href="https://finnhub.io" target="_blank">finnhub.io</a> — live prices + real news</div>
+    <label>GROQ API KEY #1</label>
+    <input id="ig1" type="text" placeholder="gsk_...">
+    <label>GROQ API KEY #2 (backup — doubles daily limit)</label>
+    <input id="ig2" type="text" placeholder="gsk_... optional">
+    <label>FINNHUB API KEY (live prices + real news)</label>
+    <input id="ifh" type="text" placeholder="optional">
+    <div class="mact">
+      <button class="btns" onclick="closeMod()">Cancel</button>
+      <button class="btnp" onclick="saveKeys()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<!-- TICKER TAPE -->
+<div id="tickerWrap" style="background:#0d1117;border-bottom:1px solid var(--b1);height:34px;overflow:hidden;position:sticky;top:0;z-index:101">
+  <div id="tickerInner" style="display:flex;align-items:center;height:100%;white-space:nowrap;animation:tickerScroll 55s linear infinite">
+    <div style="color:var(--tx3);font-size:.7rem;font-family:DM Mono,monospace;padding:0 1rem">Loading prices...</div>
+  </div>
+</div>
+<style>
+@keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+#tickerInner:hover{animation-play-state:paused}
+.tki{display:inline-flex;align-items:center;gap:.4rem;padding:0 1.25rem;font-family:'DM Mono',monospace;font-size:.7rem;border-right:1px solid var(--b1)}
+.tki .ts{color:var(--gold);font-weight:500}
+.tki .tp{color:var(--tx)}
+.tki .tc{font-size:.67rem}
+</style>
+<header class="hdr" style="top:34px">
+  <div class="logo" onclick="goHome()">AlphaEdge<em>ANALYST</em></div>
+  <nav class="nav" id="nav">
+    <button class="nb active" data-page="dash">Dashboard</button>
+    <button class="nb" data-page="brief">☀ Brief</button>
+    <button class="nb" data-page="catchup">⚡ Catch-Up</button>
+    <button class="nb" data-page="trade">🎮 Paper Trade</button>
+    <button class="nb" data-page="screen">🔍 Screener</button>
+    <button class="nb" data-page="macro">🌍 Macro</button>
+    <button class="nb" data-page="whales">🐳 Whales</button>
+    <button class="nb" data-page="challenge">🎯 Challenge</button>
+    <button class="nb" data-page="whatif">⏳ What If</button>
+    <button class="nb" data-page="legends">🏆 Legends</button>
+    <button class="nb" data-page="quiz">🧠 My Style</button>
+  </nav>
+  <div class="hdr-r">
+    <div class="tbadge"><span id="tc">0</span>/100 used</div>
+    <button class="kbtn" onclick="openMod()" id="kbtn">⚙ Keys</button>
+  </div>
+</header>
+
+<!-- DASHBOARD PAGE -->
+<div class="page active" id="page-dash">
+  <div style="padding-top:1.5rem">
+    <div style="font-family:'Cormorant Garamond',serif;font-size:2.1rem;font-weight:700;margin-bottom:.38rem;letter-spacing:-.02em">Your <span style="color:var(--gold)">Senior Analyst</span> On Demand</div>
+    <div style="color:var(--tx2);font-size:.87rem;margin-bottom:1.4rem">Institutional-grade research. Real data. One click.</div>
+    <div class="sw">
+      <div class="sb" style="position:relative">
+        <input id="si" type="text" placeholder="Enter ticker or company (AAPL, Tesla...)" 
+          onkeydown="if(event.key==='Enter'){hideAC();doAnalyze()}" 
+          oninput="this.value=this.value.toUpperCase();showAC(this.value)"
+          onblur="setTimeout(hideAC,200)" autocomplete="off">
+        <div id="acDrop" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--s1);border:1px solid var(--b2);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:200;margin-top:4px;overflow:hidden"></div>
+      </div>
+      <button class="btng" id="abtn" onclick="doAnalyze()">Deep Research</button>
+    </div>
+    <div class="filters">
+      <span style="font-size:.7rem;color:var(--tx3);margin-right:.18rem">FILTER:</span>
+      <button class="fb active" data-sector="all">All</button>
+      <button class="fb" data-sector="tech">Technology</button>
+      <button class="fb" data-sector="health">Healthcare</button>
+      <button class="fb" data-sector="finance">Finance</button>
+      <button class="fb" data-sector="energy">Energy</button>
+      <button class="fb" data-sector="consumer">Consumer</button>
+      <select class="fsel" id="pf" onchange="renderPicks()">
+        <option value="all">All Prices</option>
+        <option value="u50">Under $50</option>
+        <option value="m">$50–$200</option>
+        <option value="o200">Over $200</option>
+      </select>
+      <select class="fsel" id="uf" onchange="renderPicks()">
+        <option value="all">Any Upside</option>
+        <option value="10">10%+</option>
+        <option value="20">20%+</option>
+        <option value="30">30%+</option>
+      </select>
+    </div>
+  </div>
+  <div class="dp" id="dp"></div>
+  <div class="sh">
+    <div class="st">AI Analyst <span>Top Picks</span></div>
+    <div style="display:flex;gap:.45rem;align-items:center">
+      <span class="sm" id="pts">—</span>
+      <button class="bsm" onclick="loadPicks()">↻ Refresh</button>
+      <button class="bsm gold" onclick="forcePicks()">⚡ Force New</button>
+    </div>
+  </div>
+  <div class="pg" id="pg"><div class="empty" style="grid-column:1/-1"><span class="ei">🔑</span>Add your Groq API key to load picks</div></div>
+  <div class="sh"><div class="st">Your <span>Watchlist</span></div><span class="sm" id="wlm">0 STOCKS</span></div>
+  <div id="wlel" style="margin-bottom:2rem"><div class="empty"><span class="ei">☆</span>Search a stock → Add to Watchlist</div></div>
+  <div class="sh"><div class="st">Predicted <span>Price Targets</span></div></div>
+  <div style="overflow-x:auto;margin-bottom:2rem">
+    <table class="tbl"><thead><tr><th>TICKER</th><th>PRICE</th><th>TARGET</th><th>UPSIDE</th><th>CONFIDENCE</th><th>CALL</th></tr></thead>
+    <tbody id="tgtbody"><tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:1.5rem;font-size:.8rem">Analyze stocks to see targets</td></tr></tbody></table>
+  </div>
+  <div class="sh">
+    <div class="st">Market <span>Intelligence</span></div>
+    <div style="display:flex;gap:.45rem;align-items:center"><span class="sm" id="nts">—</span><button class="bsm" onclick="loadNews()">↻</button></div>
+  </div>
+  <div class="ng" id="ng"><div class="empty" style="grid-column:1/-1"><span class="ei">📰</span>Add Finnhub key for real live news from Reuters, Bloomberg & AP</div></div>
+</div>
+
+<!-- OTHER PAGES -->
+<div class="page" id="page-brief"><div id="briefOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-catchup"><div id="cuOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-trade"><div id="trOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-screen"><div id="scOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-macro"><div id="macOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-whales"><div id="whOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-challenge"><div id="chOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-whatif"><div id="wiOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-legends"><div id="lgOut" style="padding-top:1.5rem"></div></div>
+<div class="page" id="page-quiz"><div id="qzOut" style="padding-top:1.5rem"></div></div>
+
+<!-- MR BISTA -->
+<div class="bb" onclick="toggleB()" id="bb">🎩<div class="bdot"></div></div>
+<div class="bp" id="bpanel">
+  <div class="bph">
+    <div class="bpav">🎩</div>
+    <div><div class="bpn">Mr. Bista</div><div class="bpt">SENIOR ANALYST · 20 YRS WALL ST</div><div class="bps"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block"></span>Online</div></div>
+    <button class="bpx" onclick="toggleB()">✕</button>
+  </div>
+  <div class="bms" id="bmsgs"><div class="bm ai"><div class="bmav">🎩</div><div class="bmb">Hey! I'm <strong>Mr. Bista</strong>. Ask me anything about markets. I give straight answers. 📈</div></div></div>
+  <div class="bchips">
+    <span class="bchip" onclick="bistaQ(this.textContent)">🔥 Hot stocks?</span>
+    <span class="bchip" onclick="bistaQ(this.textContent)">📉 Market crash?</span>
+    <span class="bchip" onclick="bistaQ(this.textContent)">💡 Best sector?</span>
+    <span class="bchip" onclick="bistaQ(this.textContent)">⚡ Short squeeze?</span>
+  </div>
+  <div class="bir">
+    <input class="binput" id="binput" placeholder="Ask Mr. Bista..." onkeydown="if(event.key==='Enter')bistaQ()">
+    <button class="bsend" onclick="bistaQ()">↗</button>
+  </div>
+</div>
+
+
+
+<script src="app.js"></script>
+</body>
+</html>
